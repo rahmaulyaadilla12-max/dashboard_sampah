@@ -1,0 +1,10 @@
+streamlit>=1.50
+plotly>=5.20
+pandas
+numpy
+pillow
+joblib
+torch>=2.2
+torchvision
+# Samakan versi scikit-learn dengan Kaggle (tercetak saat sel ekspor dijalankan, juga ada di models/meta.json)
+scikit-learn
