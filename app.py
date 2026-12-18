@@ -366,7 +366,7 @@ def baca_meta():
 @st.cache_resource(show_spinner=False)
 def muat_dino(nama=DINO_MODEL_NAME):
     import torch
-    model = torch.hub.load("facebookresearch/dinov2", nama, trust_repo=True)
+    model = torch.hub.load("facebookresearch/dinov2", nama, trust_repo=True, skip_validation=True)
     return model.eval()
 
 
