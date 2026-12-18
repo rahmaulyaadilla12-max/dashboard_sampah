@@ -454,6 +454,34 @@ def cek_pustaka():
 kutip_html = suntik_gaya()
 st.session_state.setdefault("riwayat", [])
 
+# Unduh otomatis file model yang terlalu besar untuk repo (misalnya ResNet .pt)
+# dari GitHub Release terbaru repo ini. File yang sudah ada tidak diunduh ulang.
+GITHUB_REPO = "rahmaulyaadilla12-max/dashboard_sampah"
+
+
+@st.cache_resource(show_spinner="Mengunduh file model dari GitHub Release...")
+def unduh_model_release(repo: str) -> list:
+    import urllib.request
+    hasil = []
+    try:
+        MODEL_DIR.mkdir(exist_ok=True)
+        with urllib.request.urlopen(f"https://api.github.com/repos/{repo}/releases/latest", timeout=20) as r:
+            aset = json.load(r).get("assets", [])
+        for a in aset:
+            nama = a.get("name", "")
+            tujuan = MODEL_DIR / nama
+            if not (POLA.match(nama) or nama == "meta.json") or tujuan.exists():
+                continue
+            sementara = tujuan.with_suffix(tujuan.suffix + ".part")
+            urllib.request.urlretrieve(a["browser_download_url"], sementara)
+            sementara.replace(tujuan)
+            hasil.append(nama)
+    except Exception as e:
+        hasil.append(f"gagal: {e}")
+    return hasil
+
+
+unduh_model_release(GITHUB_REPO)
 stamp = max([p.stat().st_mtime for p in MODEL_DIR.glob("*")] + [0.0]) if MODEL_DIR.exists() else 0.0
 tersedia = pindai_model(str(MODEL_DIR), stamp) if MODEL_DIR.exists() else {}
 meta = baca_meta()
