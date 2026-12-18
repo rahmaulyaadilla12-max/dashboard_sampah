@@ -454,34 +454,35 @@ def cek_pustaka():
 kutip_html = suntik_gaya()
 st.session_state.setdefault("riwayat", [])
 
-# Unduh otomatis file model yang terlalu besar untuk repo (misalnya ResNet .pt)
+# Unduh otomatis file model yang terlalu besar untuk repo (ResNet .pt)
 # dari GitHub Release terbaru repo ini. File yang sudah ada tidak diunduh ulang.
 GITHUB_REPO = "rahmaulyaadilla12-max/dashboard_sampah"
+FILE_RELEASE = ["resnet_s42_100pct.pt"]
 
 
-@st.cache_resource(show_spinner="Mengunduh file model dari GitHub Release...")
-def unduh_model_release(repo: str) -> list:
+def unduh_model_release(repo: str, nama_file: list) -> list:
     import urllib.request
-    hasil = []
-    try:
-        MODEL_DIR.mkdir(exist_ok=True)
-        with urllib.request.urlopen(f"https://api.github.com/repos/{repo}/releases/latest", timeout=20) as r:
-            aset = json.load(r).get("assets", [])
-        for a in aset:
-            nama = a.get("name", "")
-            tujuan = MODEL_DIR / nama
-            if not (POLA.match(nama) or nama == "meta.json") or tujuan.exists():
-                continue
-            sementara = tujuan.with_suffix(tujuan.suffix + ".part")
-            urllib.request.urlretrieve(a["browser_download_url"], sementara)
+    gagal = []
+    MODEL_DIR.mkdir(exist_ok=True)
+    for nama in nama_file:
+        tujuan = MODEL_DIR / nama
+        if tujuan.exists() and tujuan.stat().st_size > 0:
+            continue
+        sementara = tujuan.with_suffix(tujuan.suffix + ".part")
+        try:
+            with st.spinner(f"Mengunduh {nama} dari GitHub Release..."):
+                urllib.request.urlretrieve(
+                    f"https://github.com/{repo}/releases/latest/download/{nama}", sementara)
             sementara.replace(tujuan)
-            hasil.append(nama)
-    except Exception as e:
-        hasil.append(f"gagal: {e}")
-    return hasil
+        except Exception as e:
+            sementara.unlink(missing_ok=True)
+            gagal.append(f"{nama}: {e}")
+    return gagal
 
 
-unduh_model_release(GITHUB_REPO)
+_gagal_unduh = unduh_model_release(GITHUB_REPO, FILE_RELEASE)
+if _gagal_unduh:
+    st.warning("Model dari GitHub Release belum terunduh: " + "; ".join(_gagal_unduh))
 stamp = max([p.stat().st_mtime for p in MODEL_DIR.glob("*")] + [0.0]) if MODEL_DIR.exists() else 0.0
 tersedia = pindai_model(str(MODEL_DIR), stamp) if MODEL_DIR.exists() else {}
 meta = baca_meta()
